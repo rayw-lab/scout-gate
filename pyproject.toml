@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scout-gate"
+description = "One gate in front of a shared, logged-in browser: agents queue, and the whole site stops when one hits a wall."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ray W." }]
+keywords = ["ai-agents", "browser-automation", "claude-code", "codex", "circuit-breaker"]
+classifiers = [
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+dynamic = ["version"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/rayw-lab/scout-gate"
+
+[project.scripts]
+scout-gate = "scout_gate.cli:main"
+
+[tool.setuptools]
+packages = ["scout_gate"]
+
+[tool.setuptools.dynamic]
+version = { attr = "scout_gate.__version__" }
+
+[tool.setuptools.package-data]
+scout_gate = ["default.toml", "hints.json"]

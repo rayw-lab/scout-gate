@@ -1,0 +1,95 @@
+{
+  "_doc": "失败码 → 能不能重试、下一步。按顺序匹配，先中先用。retry: no=别重试 later=等停站结束 yes=可以再试一次",
+  "rules": [
+    {
+      "match": "^SITE_COOLDOWN$",
+      "retry": "later",
+      "next": "这条命令没有执行，这个站正在停站。看 reason 和 until；登录或验证问题先请人处理，处理完运行 scout-gate reset <site>。"
+    },
+    {
+      "match": "^QUEUE_BUSY$",
+      "retry": "yes",
+      "next": "排队超过了你给的上限，没有发出请求。稍后原样再跑。"
+    },
+    {
+      "match": "^BAD_URL$",
+      "retry": "no",
+      "next": "网址不对。只读 http 和 https 开头的网址，改好再跑。"
+    },
+    {
+      "match": "^HTTP_ERROR$",
+      "retry": "no",
+      "next": "网站返回了错误状态，看 detail 里的数字。先确认网址还在不在，不要连着重试。"
+    },
+    {
+      "match": "^CDP_ERROR$",
+      "retry": "yes",
+      "next": "和浏览器通信出错，可以再试一次。还不行就看容器状态：docker compose -f browser/docker-compose.yml ps。"
+    },
+    {
+      "match": "^SITE_UNKNOWN$",
+      "retry": "no",
+      "next": "配置里没有这个站。核对站名，或在 config.toml 里加一段 [sites.<site>]。"
+    },
+    {
+      "match": "^NESTED_GATE$",
+      "retry": "no",
+      "next": "这条命令已经在闸门里了，不要再套一层 scout-gate。"
+    },
+    {
+      "match": "^STATE_CORRUPT$",
+      "retry": "no",
+      "next": "状态文件损坏，为防误放行已停。保留原文件，交给人看，不要删。"
+    },
+    {
+      "match": "^TRIP_FAILED$",
+      "retry": "no",
+      "next": "停站没写进去。先别再跑 <site>，交给人看状态目录是否可写。"
+    },
+    {
+      "match": "^COMMAND_NOT_FOUND$",
+      "retry": "no",
+      "next": "命令不存在。核对路径和依赖。"
+    },
+    {
+      "match": "^HOLD_CAP$",
+      "retry": "no",
+      "next": "占用浏览器超过上限被结束。下载这类长活先打印 SCOUT_GATE_RELEASE 放开浏览器再做。"
+    },
+    {
+      "match": "^INTERRUPTED$",
+      "retry": "yes",
+      "next": "命令被外部中断，不是站点的问题。"
+    },
+    {
+      "match": "^BROWSER_DOWN$",
+      "retry": "no",
+      "next": "连不上容器浏览器。运行 docker compose -f browser/docker-compose.yml up -d。"
+    },
+    {
+      "match": "LOGIN_REQUIRED|AUTH_REQUIRED|AUTH_EXPIRED",
+      "retry": "no",
+      "next": "容器浏览器里这个站没登录。请人打开 noVNC 页面登录，再运行 scout-gate reset <site>。不要重试。"
+    },
+    {
+      "match": "VERIFY|CHALLENGE|CAPTCHA",
+      "retry": "no",
+      "next": "站点要求人工验证。请人打开 noVNC 页面处理，再运行 scout-gate reset <site>。不要重试。"
+    },
+    {
+      "match": "RATE_LIMIT|IP_BLOCKED|HTTP_429",
+      "retry": "later",
+      "next": "站点限流。等停站结束，再把请求放少一点。"
+    },
+    {
+      "match": "TIMEOUT|NETWORK",
+      "retry": "yes",
+      "next": "页面没加载好或网络断了。可以再试一次；连续两次就停下来看。"
+    },
+    {
+      "match": "^NO_CODE$",
+      "retry": "no",
+      "next": "命令失败但没给失败码。把 stderr 原文交给人看。"
+    }
+  ]
+}

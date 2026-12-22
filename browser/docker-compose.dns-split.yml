@@ -1,0 +1,40 @@
+# Optional: resolve chosen domains with a different DNS server.
+# docker compose -f browser/docker-compose.yml -f browser/docker-compose.dns-split.yml up -d --build
+# Edit dns-split/split.conf to choose the domains.
+services:
+  browser:
+    dns:
+      - 172.31.54.53
+    networks:
+      - default
+      - dnsnet
+    depends_on:
+      dns-split:
+        condition: service_healthy
+
+  dns-split:
+    build: ./dns-split
+    restart: unless-stopped
+    volumes:
+      - ./dns-split/split.conf:/etc/dnsmasq.d/split.conf:ro
+    healthcheck:
+      # A local record from split.conf; no network traffic.
+      test: ["CMD", "nslookup", "-type=A", "health.scout-gate.test", "127.0.0.1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    networks:
+      default: {}
+      dnsnet:
+        ipv4_address: 172.31.54.53
+
+networks:
+  # Internal link between the browser and dns-split. Change the subnet (and the
+  # two addresses above) if it collides with one you already use.
+  dnsnet:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.54.0/24

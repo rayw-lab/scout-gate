@@ -1,0 +1,40 @@
+# docker compose -f browser/docker-compose.yml up -d --build
+# noVNC (log in by hand): http://127.0.0.1:16090/vnc.html
+# CDP (for agents):       http://127.0.0.1:19334
+# noVNC password: docker exec scout-gate-browser cat /data/user-data/.vnc-password
+# CDP has no authentication. Keep both ports bound to 127.0.0.1.
+name: scout-gate-browser
+
+services:
+  browser:
+    build: .
+    container_name: scout-gate-browser
+    # Chromium exits when its last tab is closed; bring it back.
+    restart: unless-stopped
+    init: true
+    shm_size: 2gb
+    ports:
+      - "127.0.0.1:16090:6080"
+      - "127.0.0.1:19334:9223"
+    volumes:
+      - profile:/data/user-data
+    healthcheck:
+      # CDP through the relay, and the noVNC page. Ignores any proxy variables.
+      test:
+        - CMD
+        - python3
+        - -c
+        - |
+          import urllib.request as u
+          o = u.build_opener(u.ProxyHandler({}))
+          o.open("http://127.0.0.1:9223/json/version", timeout=3)
+          o.open("http://127.0.0.1:6080/vnc.html", timeout=3)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+# Cookies and logins live here. "docker compose down -v" erases them.
+volumes:
+  profile:

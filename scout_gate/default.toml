@@ -1,0 +1,17 @@
+# scout-gate 默认配置。复制成 ~/.config/scout-gate/config.toml 再改，或用 SCOUT_GATE_CONFIG 指定路径。
+# Copy to ~/.config/scout-gate/config.toml, or point SCOUT_GATE_CONFIG at your own file.
+
+[gate]
+state_dir = "~/.scout-gate"  # 锁、停站状态、日志都在这里；同一台机器只用一个
+shared_slots = 3             # shared 模式最多几个站同时用浏览器
+max_hold_s = 600             # 一条命令占着浏览器的上限，超时就结束它
+
+[defaults]
+min_interval_s = 2.0         # 同一个站相邻两条命令之间至少隔几秒
+trip_minutes = 60            # 撞墙后整站停多久
+# 命令输出的 JSON 里，error_code / failure_code / reason_code 命中下面任意一个，就停站
+trip_codes = ["VERIFY_CHALLENGE", "LOGIN_REQUIRED", "RATE_LIMITED", "IP_BLOCKED"]
+
+# 每个站一段。没登记的站名会被拒绝，免得写错名字绕过同站排队。
+[sites.example]
+min_interval_s = 1.0
